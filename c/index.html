@@ -41,6 +41,21 @@ a { color: var(--accent); }
     var m = /^([wfo]):(.*)$/.exec(p);
     return m ? { label: { w: "work", f: "fax", o: "other" }[m[1]], number: m[2] } : { label: "mobile", number: p };
   });
+  var svc = {
+    x: ["X", function (h) { return "https://x.com/" + h; }, "@"],
+    instagram: ["Instagram", function (h) { return "https://www.instagram.com/" + h; }, "@"],
+    facebook: ["Facebook", function (h) { return "https://www.facebook.com/" + h; }, "@"],
+    github: ["GitHub", function (h) { return "https://github.com/" + h; }, "@"],
+    tiktok: ["TikTok", function (h) { return "https://www.tiktok.com/@" + h; }, "@"],
+    youtube: ["YouTube", function (h) { return "https://www.youtube.com/@" + h; }, "@"],
+    whatsapp: ["WhatsApp", function (h) { return "https://wa.me/" + h; }, "+"],
+    viber: ["Viber", function (h) { return "viber://chat?number=%2B" + h; }, "+"],
+    telegram: ["Telegram", function (h) { return "https://t.me/" + h; }, "@"]
+  };
+  var profiles = all("k").map(function (k) {
+    var i = k.indexOf(":"), s = svc[k.slice(0, i)], h = k.slice(i + 1);
+    return s && h ? { key: k.slice(0, i), name: s[0], url: s[1](encodeURIComponent(h).replace(/%40/g, "@")), text: s[2] + h } : null;
+  }).filter(Boolean);
   var li = g("i") ? "https://www.linkedin.com/in/" + g("i") : g("u");
   var full = [first, middle, last].filter(Boolean).join(" ");
   var display = [prefix, full, suffix].filter(Boolean).join(" ") || org;
@@ -65,6 +80,7 @@ a { color: var(--accent); }
   emails.forEach(function (e) { row("email", e, "mailto:" + e); });
   webs.forEach(function (w) { row("website", w, /^https?:/i.test(w) ? w : "https://" + w); });
   if (li) row("LinkedIn", li.replace(/^https?:\/\/(www\.)?/, ""), li);
+  profiles.forEach(function (p) { row(p.name, p.text, p.url); });
   if (addr) row("address", addr, "https://maps.apple.com/?q=" + encodeURIComponent(addr));
 
   function esc(s) { return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n"); }
@@ -78,6 +94,7 @@ a { color: var(--accent); }
   webs.forEach(function (w) { v.push("URL:" + esc(w)); });
   if (addr) v.push("ADR;TYPE=WORK:;;" + esc(addr) + ";;;;");
   if (li) { v.push("X-SOCIALPROFILE;TYPE=linkedin:" + esc(li)); v.push("URL;TYPE=LinkedIn:" + esc(li)); }
+  profiles.forEach(function (p) { v.push("X-SOCIALPROFILE;TYPE=" + (p.key === "x" ? "twitter" : p.key) + ":" + esc(p.url)); });
   v.push("END:VCARD");
   var blob = new Blob([v.join("\r\n") + "\r\n"], { type: "text/vcard;charset=utf-8" });
   var add = document.getElementById("add");
