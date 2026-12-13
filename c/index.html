@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Contact card</title>
+<style>
+:root { color-scheme: light dark; --accent: #0a66c2; }
+body { font: 17px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 24px 18px 40px; background: Canvas; color: CanvasText; }
+.card { max-width: 420px; margin: 0 auto; border: 1px solid #8884; border-radius: 16px; padding: 24px 20px; box-shadow: 0 4px 18px #0001; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+.sub { color: #888; margin: 0 0 16px; }
+.add { display: block; text-align: center; background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; padding: 14px; border-radius: 12px; margin: 18px 0 8px; }
+ul { list-style: none; padding: 0; margin: 0; }
+li { padding: 8px 0; border-top: 1px solid #8883; word-break: break-word; }
+li span { display: block; font-size: 13px; color: #888; }
+a { color: var(--accent); }
+.foot { max-width: 420px; margin: 18px auto 0; font-size: 13px; color: #888; text-align: center; }
+#none { display: none; }
+</style>
+</head>
+<body>
+<div class="card" id="card">
+<h1 id="name"></h1>
+<p class="sub" id="sub"></p>
+<a class="add" id="add" href="#">Add to Contacts</a>
+<ul id="list"></ul>
+</div>
+<div class="card" id="none"><h1>No card here</h1><p class="sub">This link has no contact details in it.</p></div>
+<p class="foot">Shared with <a href="../">CardLink</a>. The details are inside the link itself and never reach a server.</p>
+<script>
+(function () {
+  var q = new URLSearchParams(location.hash.slice(1));
+  var g = function (k) { return (q.get(k) || "").trim(); };
+  var all = function (k) { return q.getAll(k).map(function (v) { return v.trim(); }).filter(Boolean); };
+  var first = g("f"), middle = g("m"), last = g("l"), prefix = g("x"), suffix = g("s");
+  var title = g("t"), org = g("o"), dept = g("d"), addr = g("a");
+  var emails = all("e"), webs = all("w");
+  var phones = all("p").map(function (p) {
+    var m = /^([wfo]):(.*)$/.exec(p);
+    return m ? { label: { w: "work", f: "fax", o: "other" }[m[1]], number: m[2] } : { label: "mobile", number: p };
+  });
+  var li = g("i") ? "https://www.linkedin.com/in/" + g("i") : g("u");
+  var full = [first, middle, last].filter(Boolean).join(" ");
+  var display = [prefix, full, suffix].filter(Boolean).join(" ") || org;
+  if (!display && !emails.length && !phones.length) {
+    document.getElementById("card").style.display = "none";
+    document.getElementById("none").style.display = "block";
+    return;
+  }
+  document.title = display + " · Contact card";
+  document.getElementById("name").textContent = display;
+  document.getElementById("sub").textContent = [title, [dept, org].filter(Boolean).join(", ")].filter(Boolean).join(" · ");
+
+  var list = document.getElementById("list");
+  function row(label, text, href) {
+    var el = document.createElement("li");
+    var s = document.createElement("span"); s.textContent = label; el.appendChild(s);
+    if (href) { var a = document.createElement("a"); a.href = href; a.textContent = text; el.appendChild(a); }
+    else el.appendChild(document.createTextNode(text));
+    list.appendChild(el);
+  }
+  phones.forEach(function (p) { row(p.label, p.number, "tel:" + p.number.replace(/[^0-9+]/g, "")); });
+  emails.forEach(function (e) { row("email", e, "mailto:" + e); });
+  webs.forEach(function (w) { row("website", w, /^https?:/i.test(w) ? w : "https://" + w); });
+  if (li) row("LinkedIn", li.replace(/^https?:\/\/(www\.)?/, ""), li);
+  if (addr) row("address", addr, "https://maps.apple.com/?q=" + encodeURIComponent(addr));
+
+  function esc(s) { return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n"); }
+  var v = ["BEGIN:VCARD", "VERSION:3.0",
+    "N:" + [last, first, middle, prefix, suffix].map(esc).join(";"),
+    "FN:" + esc(display)];
+  if (org || dept) v.push("ORG:" + esc(org) + (dept ? ";" + esc(dept) : ""));
+  if (title) v.push("TITLE:" + esc(title));
+  emails.forEach(function (e) { v.push("EMAIL;TYPE=INTERNET,WORK:" + esc(e)); });
+  phones.forEach(function (p) { v.push("TEL;TYPE=" + ({ mobile: "CELL", work: "WORK", fax: "WORK,FAX" }[p.label] || "VOICE") + ":" + esc(p.number)); });
+  webs.forEach(function (w) { v.push("URL:" + esc(w)); });
+  if (addr) v.push("ADR;TYPE=WORK:;;" + esc(addr) + ";;;;");
+  if (li) { v.push("X-SOCIALPROFILE;TYPE=linkedin:" + esc(li)); v.push("URL;TYPE=LinkedIn:" + esc(li)); }
+  v.push("END:VCARD");
+  var blob = new Blob([v.join("\r\n") + "\r\n"], { type: "text/vcard;charset=utf-8" });
+  var add = document.getElementById("add");
+  add.href = URL.createObjectURL(blob);
+  // iPhone Safari opens a text/vcard page as a contact preview with Create New Contact.
+  // Elsewhere (Android, desktop) a downloaded .vcf opens in the contacts app.
+  if (!/iPhone|iPad|iPod/.test(navigator.userAgent)) {
+    add.download = (full || org || "contact").replace(/[\/\\:]/g, "-") + ".vcf";
+  }
+})();
+</script>
+</body>
+</html>
