@@ -35,7 +35,7 @@ a { color: var(--accent); }
   var g = function (k) { return (q.get(k) || "").trim(); };
   var all = function (k) { return q.getAll(k).map(function (v) { return v.trim(); }).filter(Boolean); };
   var first = g("f"), middle = g("m"), last = g("l"), prefix = g("x"), suffix = g("s");
-  var title = g("t"), org = g("o"), dept = g("d"), addr = g("a");
+  var title = g("t"), org = g("o"), dept = g("d"), addrs = all("a");
   var emails = all("e"), webs = all("w");
   var phones = all("p").map(function (p) {
     var m = /^([wfo]):(.*)$/.exec(p);
@@ -81,7 +81,7 @@ a { color: var(--accent); }
   webs.forEach(function (w) { row("website", w, /^https?:/i.test(w) ? w : "https://" + w); });
   if (li) row("LinkedIn", li.replace(/^https?:\/\/(www\.)?/, ""), li);
   profiles.forEach(function (p) { row(p.name, p.text, p.url); });
-  if (addr) row("address", addr, "https://maps.apple.com/?q=" + encodeURIComponent(addr));
+  addrs.forEach(function (a) { row("address", a, "https://maps.apple.com/?q=" + encodeURIComponent(a)); });
 
   function esc(s) { return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n"); }
   var v = ["BEGIN:VCARD", "VERSION:3.0",
@@ -92,7 +92,7 @@ a { color: var(--accent); }
   emails.forEach(function (e) { v.push("EMAIL;TYPE=INTERNET,WORK:" + esc(e)); });
   phones.forEach(function (p) { v.push("TEL;TYPE=" + ({ mobile: "CELL", work: "WORK", fax: "WORK,FAX" }[p.label] || "VOICE") + ":" + esc(p.number)); });
   webs.forEach(function (w) { v.push("URL:" + esc(w)); });
-  if (addr) v.push("ADR;TYPE=WORK:;;" + esc(addr) + ";;;;");
+  addrs.forEach(function (a) { v.push("ADR;TYPE=WORK:;;" + esc(a) + ";;;;"); });
   if (li) { v.push("X-SOCIALPROFILE;TYPE=linkedin:" + esc(li)); v.push("URL;TYPE=LinkedIn:" + esc(li)); }
   profiles.forEach(function (p) { v.push("X-SOCIALPROFILE;TYPE=" + (p.key === "x" ? "twitter" : p.key) + ":" + esc(p.url)); });
   v.push("END:VCARD");
